@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ config.bot_name }} — AI Assistant</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2a4 4 0 0 1 4 4v2a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4z"/>
+                            <path d="M16 10a4 4 0 0 0 4 4H4a4 4 0 0 0 4-4"/>
+                            <circle cx="9" cy="18" r="2"/><circle cx="15" cy="18" r="2"/>
+                            <path d="M9 20h6"/><path d="M12 14v4"/>
+                        </svg>
+                    </div>
+                    <h1 class="logo-text">{{ config.bot_name }}</h1>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <span class="nav-label">Quick Actions</span>
+                    <button class="nav-btn" onclick="sendQuick('What time is it?')">
+                        <span class="nav-icon">🕐</span> Current Time
+                    </button>
+                    <button class="nav-btn" onclick="sendQuick('Search Wikipedia for Artificial Intelligence')">
+                        <span class="nav-icon">📚</span> Wikipedia
+                    </button>
+                    <button class="nav-btn" onclick="sendQuick('Open YouTube')">
+                        <span class="nav-icon">▶️</span> YouTube
+                    </button>
+                    <button class="nav-btn" onclick="sendQuick('Open Spotify')">
+                        <span class="nav-icon">🎵</span> Spotify
+                    </button>
+                    <button class="nav-btn" onclick="sendQuick('Open Instagram')">
+                        <span class="nav-icon">📷</span> Instagram
+                    </button>
+                    <button class="nav-btn" onclick="sendQuick('Search on Google')">
+                        <span class="nav-icon">🔍</span> Google Search
+                    </button>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="status-card" id="statusCard">
+                    <div class="status-row">
+                        <span class="status-dot" id="statusDot"></span>
+                        <span class="status-text" id="statusText">Ready</span>
+                    </div>
+                    <div class="status-info">
+                        <small id="llmStatus">LLM: Checking...</small>
+                    </div>
+                </div>
+                <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+                    <span id="themeIcon">🌙</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <header class="top-bar">
+                <button class="menu-toggle" onclick="toggleSidebar()" title="Toggle sidebar">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+                    </svg>
+                </button>
+                <div class="top-bar-title">
+                    <span class="greeting" id="greeting"></span>
+                </div>
+                <div class="top-bar-actions">
+                    <button class="icon-btn" onclick="clearChat()" title="Clear chat">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="3,6 5,6 21,6"/><path d="M19,6v14a2,2,0,0,1-2,2H7a2,2,0,0,1-2-2V6m3,0V4a2,2,0,0,1,2-2h4a2,2,0,0,1,2,2v2"/>
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Chat Area -->
+            <div class="chat-area" id="chatArea">
+                <div class="welcome-screen" id="welcomeScreen">
+                    <div class="welcome-icon">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2a4 4 0 0 1 4 4v2a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4z"/>
+                            <path d="M16 10a4 4 0 0 0 4 4H4a4 4 0 0 0 4-4"/>
+                            <circle cx="9" cy="18" r="2"/><circle cx="15" cy="18" r="2"/>
+                            <path d="M9 20h6"/><path d="M12 14v4"/>
+                        </svg>
+                    </div>
+                    <h2>Hello, {{ config.user_name }}!</h2>
+                    <p>I'm <strong>{{ config.bot_name }}</strong>, your AI assistant. Ask me anything or use the quick actions.</p>
+                    <div class="suggestion-chips">
+                        <button class="chip" onclick="sendQuick('What time is it?')">🕐 What time is it?</button>
+                        <button class="chip" onclick="sendQuick('Tell me about machine learning')">🧠 About Machine Learning</button>
+                        <button class="chip" onclick="sendQuick('Play music on YouTube')">🎶 Play Music</button>
+                        <button class="chip" onclick="sendQuick('Search Google for latest tech news')">🔍 Tech News</button>
+                    </div>
+                </div>
+
+                <div class="messages-container" id="messagesContainer"></div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="input-area">
+                <div class="input-wrapper">
+                    <textarea
+                        id="queryInput"
+                        placeholder="Ask {{ config.bot_name }} anything..."
+                        rows="1"
+                        autocomplete="off"
+                    ></textarea>
+                    <div class="input-actions">
+                        <button class="voice-btn" id="voiceBtn" onclick="startVoice()" title="Voice input">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                                <line x1="12" y1="19" x2="12" y2="23"/>
+                                <line x1="8" y1="23" x2="16" y2="23"/>
+                            </svg>
+                        </button>
+                        <button class="send-btn" id="sendBtn" onclick="sendMessage()" title="Send message">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="22" y1="2" x2="11" y2="13"/>
+                                <polygon points="22,2 15,22 11,13 2,9"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

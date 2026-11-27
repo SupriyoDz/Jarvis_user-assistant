@@ -1,140 +1,108 @@
-import speech_recognition as sr
-import pyttsx3
-import datetime
-import wikipedia
-import webbrowser
-import smtplib
-import pywhatkit
-import openai
-from apikey import api_data
+"""Jarvis CLI — Command-line interface for the assistant.
 
-engine = pyttsx3.init('sapi5')
-voices = engine.getProperty('voices')
-print(voices[1].id)
-engine.setProperty('voice', voices[0].id)
+This is the original text/voice CLI. For the web UI, run app.py instead.
+"""
 
-def play_on_youtube(video):
-    pywhatkit.playonyt(video)
-def search_on_google(query):
-    pywhatkit.search(query)
-def send_whatsapp_message(number, message):
-    pywhatkit.sendwhatmsg_instantly(f"+91{number}", message)
-def sendEmail(to, content):
-    server = smtplib.SMTP('smtp.gmail.com', 587)
-    server.ehlo()
-    server.starttls()
-    server.login('supriyo874@gmail.com', '9933697745')
-    server.sendmail('supriyo874@gmail.com', to, content)
-    server.close()
+from __future__ import annotations
 
-def speak(audio):
-    engine.say(audio)
-    engine.runAndWait()
+import sys
+from pathlib import Path
+
+# Ensure project root is on path
+PROJECT_ROOT = Path(__file__).resolve().parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from jarvis.assistant import process_query
+from jarvis.config import load_config
+from jarvis.voice import listen, speak
 
 
-def wishMe():
-    hour = int(datetime.datetime.now().hour)
-    if hour>=0 and hour<12:
-        speak("Good Morning!")
-
-
-    elif hour>12 and hour<18:
-        speak("Good Afternoon")
-
-
+def get_greeting() -> str:
+    import datetime
+    hour = datetime.datetime.now().hour
+    if hour < 12:
+        return "Good Morning!"
+    elif hour < 18:
+        return "Good Afternoon!"
     else:
-        speak("Good Evening!")
+        return "Good Evening!"
 
 
-    speak("I am jarvis Sir. Please tell how mai I assist you")
+def main():
+    config = load_config()
+    greeting = get_greeting()
+    bot = config.bot_name
+    user = config.user_name
 
+    print(f"\n{'='*50}")
+    print(f"  {bot} — AI Personal Assistant v1.0.0")
+    print(f"{'='*50}")
+    print(f"\n{greeting}")
 
-def takeCommand():
+    speak(f"{greeting} I am {bot}. How may I assist you, {user}?", config)
 
-    r = sr.Recognizer()
-    with sr.Microphone() as source:
-        print("Listening...")
-        r.pause_threshold = 1
-        audio = r.listen(source)
+    llm_note = f"LLM: {config.llm_model}" if config.has_llm_key() else "LLM: Not configured (keyword mode)"
+    voice_note = "Voice: Enabled" if config.voice_enabled else "Voice: Disabled"
+    print(f"  {llm_note}  |  {voice_note}")
+    print(f"\nType your query or say 'stop' to exit.\n")
 
-
-    try:
-        print("Recognize...")
-        query = r.recognize_google(audio, language='en-in')
-        print(f"User said: {query}\n")
-
-
-
-    except Exception as e:
-        #print(e)
-        print("Say that again please...")
-        return "None"
-    return query
-
-
-
-if __name__ == '__main__':
-    wishMe()
     while True:
-        query = takeCommand().lower()
-        if 'stop' in query:
+        # Get input via voice or text
+        if config.voice_enabled:
+            print("🎤 Listening... (or type below and press Enter)")
+            voice_result = listen(config)
+            if voice_result.ok and voice_result.text:
+                query = voice_result.text
+                print(f"  You said: {query}")
+            else:
+                # Fall back to text input
+                try:
+                    query = input(f"  {user}: ").strip()
+                except (EOFError, KeyboardInterrupt):
+                    break
+        else:
+            try:
+                query = input(f"  {user}: ").strip()
+            except (EOFError, KeyboardInterrupt):
+                break
+
+        if not query:
+            continue
+
+        if query.lower() in ("stop", "exit", "quit", "bye"):
+            speak("Goodbye! Have a great day.", config)
+            print(f"\n  {bot}: Goodbye! 👋\n")
             break
 
+        # Process through the assistant engine
+        response = process_query(query, config=config)
 
-        if 'wikipedia' in query:
-            speak('Searching Wikipedia...')
-            query = query.replace("Wikipedia", "")
-            results = wikipedia.summary(query, sentences=3)
-            speak("According to wikipedia")
-            print(results)
-            speak(results)
+        # Display response
+        print(f"\n  {bot}: {response.reply}")
 
-        elif 'youtube' in query:
-            webbrowser.open("youtube.com")
+        # Show data if available
+        if response.data:
+            print(f"  📊 Data: {response.data}")
+        if response.extracted_values:
+            print(f"  🔍 Values: {response.extracted_values}")
+        if response.error:
+            print(f"  ⚠️  Error: {response.error}")
 
+        # Show badges
+        badges = []
+        if response.used_llm:
+            badges.append("AI")
+        if response.action and response.action != "chat":
+            badges.append(response.action)
+        if badges:
+            print(f"  [{' | '.join(badges)}]")
 
+        print()
 
-        elif 'spotify' in query:
-            webbrowser.open("spotify.com")
-        elif 'open instagram' in query:
-            webbrowser.open("instagram.com")
-
-        elif 'search on google' in query:
-            speak('What do you want to search on Google, sir?')
-            query = takeCommand().lower()
-            search_on_google(query)
-        elif "send whatsapp message" in query:
-            speak('On what number should I send the message sir? Please enter in the console: ')
-            number = input("Enter the number: ")
-            speak("What is the message sir?")
-            message = takeCommand().lower()
-            send_whatsapp_message(number, message)
-            speak("I've sent the message sir.")
-
-        elif 'the time' in query:
-            strTime = datetime.datetime.now().strftime("%H:%M:S")
-            speak(f"Sir, the time is {strTime}")
-        elif 'email to john' in query:
-            try:
-                speak("What should I say?")
-                content = takeCommand()
-                to = "supriyo874@gmail.com"
-                sendEmail(to, content)
-                speak("Email has been sent!")
-            except Exception as e:
-                print(e)
-                speak("Sorry my friend . I am not able to send this email")
+        # Speak the reply
+        speak(response.reply, config)
 
 
-
-
-
-
-
-
-
-
-
-
-
-
+if __name__ == "__main__":
+    main()

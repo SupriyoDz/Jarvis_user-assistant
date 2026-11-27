@@ -1,0 +1,23 @@
+# Environment and secret files
+.env
+.env.*
+!.env.example
+env/.env
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Logs and local runtime artifacts
+*.log
+PyWhatKit_DB.txt
+screenshots/
+ui_screenshot*.png
+temp_*.png
+
+# IDE local state
+.idea/workspace.xml
